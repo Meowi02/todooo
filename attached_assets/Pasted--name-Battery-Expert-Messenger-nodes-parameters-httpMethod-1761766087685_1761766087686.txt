@@ -1,0 +1,885 @@
+{
+  "name": "Battery Expert Messenger",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "={{ $json.query && $json.query.hub && $json.query.hub.mode === 'subscribe' ? 'GET' : 'POST' }}",
+        "path": "fb-webhook",
+        "options": {
+          "rawBody": true
+        },
+        "responseMode": "responseNode"
+      },
+      "id": "webhook-entry",
+      "name": "Webhook Entry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "fb-battery-expert"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.query.hub?.mode }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{ $json.query.hub?.verify_token }}",
+              "rightValue": "={{ $('Config').item.json.VERIFY_TOKEN }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "verify-gate",
+      "name": "Verify Token?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query.hub.challenge }}"
+      },
+      "id": "verify-respond",
+      "name": "Return Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [680, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "EVENT_RECEIVED",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "message-ack",
+      "name": "Acknowledge Message",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "VERIFY_TOKEN",
+              "value": "batteryexpert_webhook_2025",
+              "type": "string"
+            },
+            {
+              "name": "PAGE_ACCESS_TOKEN",
+              "value": "YOUR_PAGE_TOKEN_HERE",
+              "type": "string"
+            },
+            {
+              "name": "WOO_BASE",
+              "value": "https://batteryexpert.mk",
+              "type": "string"
+            },
+            {
+              "name": "WOO_CK",
+              "value": "ck_xxxxx",
+              "type": "string"
+            },
+            {
+              "name": "WOO_CS",
+              "value": "cs_xxxxx",
+              "type": "string"
+            },
+            {
+              "name": "GEMINI_KEY",
+              "value": "YOUR_GEMINI_KEY",
+              "type": "string"
+            },
+            {
+              "name": "LEAD_EMAIL",
+              "value": "tadejaritonov7@gmail.com",
+              "type": "string"
+            },
+            {
+              "name": "KB",
+              "value": "={{ {\n  \"greeting\": {\n    \"mk\": \"Здраво! Напишете модел/година/гориво (пример: BMW 318d 2015 дизел 80Ah AGM H6) или внесете SKU.\",\n    \"al\": \"Përshëndetje! Shkruani model/vit/karburant (p.sh.: BMW 318d 2015 naftë 80Ah AGM H6) ose jepni SKU.\",\n    \"en\": \"Hello! Tell me model/year/fuel (e.g., BMW 318d 2015 diesel 80Ah AGM H6) or provide the SKU.\"\n  },\n  \"kb\": {\n    \"delivery\": {\n      \"mk\": \"Испорака: Скопје ист ден до 16:00; остаток од МК 1–2 работни дена. Монтажа по договор.\",\n      \"al\": \"Dërgesa: Shkup brenda ditës deri në 16:00; pjesa tjetër e MK 1–2 ditë pune. Montim sipas marrëveshjes.\",\n      \"en\": \"Delivery: Skopje same-day until 16:00; elsewhere in MK 1–2 business days. Installation on request.\"\n    },\n    \"warranty\": {\n      \"mk\": \"Гаранција: AGM 24 месеци; EFB 18 месеци. Потребна е фискална/фактура и пополнета гаранција.\",\n      \"al\": \"Garancia: AGM 24 muaj; EFB 18 muaj. Kërkohet kupon/faturë dhe garanci e plotësuar.\",\n      \"en\": \"Warranty: AGM 24 months; EFB 18 months. Receipt/invoice and completed warranty required.\"\n    },\n    \"payment\": {\n      \"mk\": \"Плаќање: готово, картичка или уплата. Фактура за правни лица.\",\n      \"al\": \"Pagesa: cash, kartë ose transfertë. Faturë për persona juridikë.\",\n      \"en\": \"Payment: cash, card or bank transfer. Invoice available for businesses.\"\n    }\n  },\n  \"productReply\": {\n    \"head\": {\n      \"mk\": \"Еве ги најдобрите совпаѓања:\",\n      \"al\": \"Ja ku janë produktet kryesore:\",\n      \"en\": \"Here are the top matches:\"\n    },\n    \"tail\": {\n      \"mk\": \"Одговорете со 1/2/3 за резервација или пишете \\\"резервирај\\\".\",\n      \"al\": \"Përgjigju me 1/2/3 për rezervim ose shkruaj \\\"rezervo\\\".\",\n      \"en\": \"Reply 1/2/3 to reserve or type \\\"reserve\\\".\"\n    },\n    \"noResults\": {\n      \"mk\": \"Нема точни совпаѓања. Да Ве побараме за совет?\",\n      \"al\": \"Nuk ka përputhje të sakta. T'ju telefonojmë për këshillë?\",\n      \"en\": \"No exact matches. Shall we call you to advise?\"\n    }\n  },\n  \"lead\": {\n    \"askPhone\": {\n      \"mk\": \"Телефон за контакт?\",\n      \"al\": \"Numri i telefonit?\",\n      \"en\": \"Contact phone?\"\n    },\n    \"confirm\": {\n      \"mk\": \"Благодариме — ќе Ве побараме наскоро.\",\n      \"al\": \"Faleminderit — do t'ju telefonojmë së shpejti.\",\n      \"en\": \"Thanks — we'll call you shortly.\"\n    }\n  }\n} }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config-node",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const entry = $input.item.json.body?.entry?.[0];\nconst messaging = entry?.messaging?.[0];\n\nif (!messaging) {\n  return [{ json: { error: 'No messaging event' } }];\n}\n\nconst senderId = messaging.sender?.id;\nconst messageText = messaging.message?.text || '';\nconst timestamp = messaging.timestamp;\n\nreturn [{\n  json: {\n    sender_id: senderId,\n    message: messageText,\n    timestamp: timestamp,\n    raw: messaging\n  }\n}];"
+      },
+      "id": "parse-messenger",
+      "name": "Parse Messenger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message }}",
+                    "rightValue": "[А-Яа-яЁё]",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message }}",
+                    "rightValue": "(ë|ç|përsh|bateri|makinë)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "al"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        },
+        "fallbackOutput": 2
+      },
+      "id": "detect-language",
+      "name": "Detect Language",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.1,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "lang",
+              "value": "mk",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-lang-mk",
+      "name": "Set Lang MK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "lang",
+              "value": "al",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-lang-al",
+      "name": "Set Lang AL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1340, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "lang",
+              "value": "en",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-lang-en",
+      "name": "Set Lang EN",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1340, 500]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message }}",
+                    "rightValue": "(акумулатор|bateri|battery|bmw|golf|audi|vw|агм|agm|efb|\\d{2,3}ah)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "battery"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message }}",
+                    "rightValue": "(достава|испорака|dërges|delivery|kolku|cini|çmim|price)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "faq"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        },
+        "fallbackOutput": 2
+      },
+      "id": "detect-intent",
+      "name": "Detect Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.1,
+      "position": [1560, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "intent",
+              "value": "battery",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-intent-battery",
+      "name": "Set Intent Battery",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1780, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "intent",
+              "value": "faq",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-intent-faq",
+      "name": "Set Intent FAQ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1780, 400]
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "text": "={{ $json.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Classify intent into EXACTLY one: battery (car battery inquiry) or faq (business info). Return STRICT JSON: {\"intent\":\"battery\"|\"faq\"}"
+        }
+      },
+      "id": "ai-classify-ambiguous",
+      "name": "AI Classify Ambiguous",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1780, 500]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "battery",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "battery"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "faq",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "faq"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "route-intent",
+      "name": "Route by Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.1,
+      "position": [2000, 400]
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Extract battery specs from USER message. Return STRICT JSON:\n{\n  \"make\": string or null,\n  \"model\": string or null,\n  \"year\": number or null,\n  \"fuel\": \"diesel\"|\"petrol\" or null,\n  \"ah\": number or null,\n  \"chem\": \"AGM\"|\"EFB\" or null,\n  \"size\": \"H6\"|\"H7\"|\"H8\" or null,\n  \"sku\": string or null\n}\n\nRules:\n- Cyrillic \"дизел\" → \"diesel\"\n- Albanian \"naftë\" → \"diesel\", \"benzinë\" → \"petrol\"\n- If start-stop or AGM mentioned → chem: \"AGM\"\n- Extract any DIN size H6/H7/H8\n- If SKU format detected (e.g. TOP-80AGM-H6) → extract as sku\n\nUSER: {{ $json.message }}"
+        }
+      },
+      "id": "ai-extract-slots",
+      "name": "AI Extract Slots",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [2220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.WOO_BASE }}/wp-json/wc/v3/products",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "search",
+              "value": "={{ $json.ah ? $json.ah + 'Ah' : '' }} {{ $json.chem || '' }} {{ $json.size || '' }}"
+            },
+            {
+              "name": "per_page",
+              "value": "8"
+            },
+            {
+              "name": "consumer_key",
+              "value": "={{ $('Config').item.json.WOO_CK }}"
+            },
+            {
+              "name": "consumer_secret",
+              "value": "={{ $('Config').item.json.WOO_CS }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "woo-search",
+      "name": "WooCommerce Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "function norm(p) {\n  const title = (p.name||'').toUpperCase();\n  const sku   = (p.sku||'').toUpperCase();\n\n  let ah = null;\n  const mAh = title.match(/(\\d{2,3})\\s*AH/) || sku.match(/(\\d{2,3})AH/);\n  if (mAh) ah = mAh[1];\n\n  let chem = null;\n  if (/\\bAGM\\b/.test(title) || /\\bAGM\\b/.test(sku)) chem = 'AGM';\n  else if (/\\bEFB\\b/.test(title) || /\\bEFB\\b/.test(sku)) chem = 'EFB';\n\n  let size = null;\n  const mSz = title.match(/\\bH[6-8]\\b/) || sku.match(/\\bH[6-8]\\b/);\n  if (mSz) size = mSz[0];\n\n  const price = p.price || p.sale_price || p.regular_price || null;\n  const stock = p.stock_status || (p.manage_stock ? (p.stock_quantity>0?'instock':'outofstock') : null);\n\n  return {\n    name: p.name,\n    sku: p.sku,\n    price,\n    stock,\n    link: p.permalink,\n    img: p.images?.[0]?.src || null,\n    ah, chem, size\n  };\n}\n\nconst products = Array.isArray($input.item.json) ? $input.item.json : ($input.item.json.data||[]);\nreturn products.slice(0,3).map(p => ({ json: norm(p) }));"
+      },
+      "id": "normalize-products",
+      "name": "Normalize Products",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2660, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "check-results",
+      "name": "Check Results",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [2880, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Set Lang MK').first()?.json.lang || $('Set Lang AL').first()?.json.lang || $('Set Lang EN').first()?.json.lang || 'mk';\nconst kb = $('Config').item.json.KB.productReply;\nconst products = $input.all();\n\nlet msg = kb.head[lang] + '\\n\\n';\n\nproducts.forEach((item, idx) => {\n  const p = item.json;\n  msg += `${idx+1}. ${p.name}\\n`;\n  msg += `   ${p.price} MKD\\n`;\n  msg += `   ${p.link}\\n\\n`;\n});\n\nmsg += kb.tail ? kb.tail[lang] : '';\n\nreturn [{ json: { \n  reply: msg,\n  sender_id: $('Parse Messenger').item.json.sender_id\n}}];"
+      },
+      "id": "format-results",
+      "name": "Format Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3100, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Set Lang MK').first()?.json.lang || $('Set Lang AL').first()?.json.lang || $('Set Lang EN').first()?.json.lang || 'mk';\nconst kb = $('Config').item.json.KB.productReply;\n\nreturn [{ json: { \n  reply: kb.noResults[lang],\n  sender_id: $('Parse Messenger').item.json.sender_id,\n  trigger_lead: true\n}}];"
+      },
+      "id": "format-no-results",
+      "name": "Format No Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3100, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v17.0/me/messages",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $('Config').item.json.PAGE_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"recipient\": { \"id\": $json.sender_id },\n  \"message\": { \"text\": $json.reply }\n} }}",
+        "options": {}
+      },
+      "id": "send-reply",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3320, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@batteryexpert.mk",
+        "toEmail": "={{ $('Config').item.json.LEAD_EMAIL }}",
+        "subject": "Battery Lead - {{ $json.sender_id }}",
+        "emailType": "text",
+        "message": "=Sender: {{ $json.sender_id }}\nMessage: {{ $('Parse Messenger').item.json.message }}\nLang: {{ $json.lang }}\nIntent: {{ $json.intent }}\nSlots: {{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "notify-lead",
+      "name": "Notify Lead",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [3320, 500]
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Answer briefly in {{ $json.lang }} (mk/al/en). Use ONLY these facts:\n\n{{ $('Config').item.json.KB.kb }}\n\nIf question is about battery fitment → reply once: \"Need vehicle details\" in {{ $json.lang }}.\nIf outside scope → say limited to batteries and business info, offer phone callback."
+        }
+      },
+      "id": "ai-faq",
+      "name": "AI FAQ Answer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [2220, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  reply: $input.item.json.output,\n  sender_id: $('Parse Messenger').item.json.sender_id\n}}];"
+      },
+      "id": "format-faq",
+      "name": "Format FAQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2440, 500]
+    }
+  ],
+  "connections": {
+    "Webhook Entry": {
+      "main": [
+        [
+          {
+            "node": "Verify Token?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Token?": {
+      "main": [
+        [
+          {
+            "node": "Return Challenge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Parse Messenger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Messenger": {
+      "main": [
+        [
+          {
+            "node": "Detect Language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Language": {
+      "main": [
+        [
+          {
+            "node": "Set Lang MK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Lang AL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Lang EN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Lang MK": {
+      "main": [
+        [
+          {
+            "node": "Detect Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Lang AL": {
+      "main": [
+        [
+          {
+            "node": "Detect Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Lang EN": {
+      "main": [
+        [
+          {
+            "node": "Detect Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Intent": {
+      "main": [
+        [
+          {
+            "node": "Set Intent Battery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Intent FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Classify Ambiguous",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Intent Battery": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Intent FAQ": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Classify Ambiguous": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Intent": {
+      "main": [
+        [
+          {
+            "node": "AI Extract Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI FAQ Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Extract Slots": {
+      "main": [
+        [
+          {
+            "node": "WooCommerce Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WooCommerce Search": {
+      "main": [
+        [
+          {
+            "node": "Normalize Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Products": {
+      "main": [
+        [
+          {
+            "node": "Check Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Results": {
+      "main": [
+        [
+          {
+            "node": "Format Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format No Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Results": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format No Results": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI FAQ Answer": {
+      "main": [
+        [
+          {
+            "node": "Format FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format FAQ": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-01-29T00:00:00.000Z",
+  "versionId": "1"
+}
